@@ -1,4 +1,4 @@
-﻿import os
+import os
 import json
 import time
 import random
@@ -6,12 +6,12 @@ import requests
 from google import genai
 
 # Ortam Değişkenleri
-ETSY_API_KEY = os.environ["ETSY_API_KEY"]
-ETSY_SHOP_ID = os.environ["ETSY_SHOP_ID"]
-ETSY_REFRESH_TOKEN = os.environ.get("ETSY_REFRESH_TOKEN", "")
-GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
-IG_ACCOUNT_ID = os.environ["IG_ACCOUNT_ID"]
-IG_ACCESS_TOKEN = os.environ["IG_ACCESS_TOKEN"]
+ETSY_API_KEY = os.environ["ETSY_API_KEY"].strip()
+ETSY_SHOP_ID = os.environ["ETSY_SHOP_ID"].strip()
+ETSY_REFRESH_TOKEN = os.environ.get("ETSY_REFRESH_TOKEN", "").strip()
+GEMINI_API_KEY = os.environ["GEMINI_API_KEY"].strip()
+IG_ACCOUNT_ID = os.environ["IG_ACCOUNT_ID"].strip()
+IG_ACCESS_TOKEN = os.environ["IG_ACCESS_TOKEN"].strip()
 
 HISTORY_FILE = "posted_history.json"
 GRAPH_API_VERSION = "v21.0"
@@ -19,7 +19,7 @@ GRAPH_API_VERSION = "v21.0"
 
 def load_history():
     if os.path.exists(HISTORY_FILE):
-        with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+        with open(HISTORY_FILE, "r", encoding="utf-8-sig") as f:
             return json.load(f)
     return {"posted_listing_ids": []}
 
@@ -35,7 +35,7 @@ def refresh_etsy_token():
     url = "https://api.etsy.com/v3/public/oauth/token"
     payload = {
         "grant_type": "refresh_token",
-        "client_id": ETSY_API_KEY,
+        "client_id": ETSY_API_KEY.split(":")[0],
         "refresh_token": ETSY_REFRESH_TOKEN,
     }
     resp = requests.post(url, data=payload, timeout=30)
