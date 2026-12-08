@@ -5,7 +5,6 @@ import random
 import requests
 from google import genai
 
-# Ortam Değişkenleri
 ETSY_API_KEY = os.environ["ETSY_API_KEY"].strip()
 ETSY_SHOP_ID = os.environ["ETSY_SHOP_ID"].strip()
 ETSY_REFRESH_TOKEN = os.environ.get("ETSY_REFRESH_TOKEN", "").strip()
@@ -20,8 +19,12 @@ GRAPH_API_VERSION = "v21.0"
 def load_history():
     if os.path.exists(HISTORY_FILE):
         with open(HISTORY_FILE, "r", encoding="utf-8-sig") as f:
-            return json.load(f)
-    return {"posted_listing_ids": []}
+            data = json.load(f)
+            data.setdefault("posted_listing_ids", [])
+            data.setdefault("media_map", {})
+            data.setdefault("replied_comment_ids", [])
+            return data
+    return {"posted_listing_ids": [], "media_map": {}, "replied_comment_ids": []}
 
 
 def save_history(history):
@@ -40,9 +43,8 @@ def refresh_etsy_token():
     }
     resp = requests.post(url, data=payload, timeout=30)
     if resp.status_code == 200:
-        data = resp.json()
         print("Etsy access token başarıyla yenilendi.")
-        return data.get("access_token")
+        return resp.json().get("access_token")
     print(f"Etsy token yenileme uyarısı: {resp.status_code} - {resp.text}")
     return None
 
@@ -68,15 +70,10 @@ def get_active_listings(access_token=None):
         if resp.status_code != 200:
             raise RuntimeError(f"Etsy API Hatası: {resp.status_code} - {resp.text}")
 
-        data = resp.json()
-        results = data.get("results", [])
+        results = resp.json().get("results", [])
         listings.extend(results)
 
-        if not access_token:
-            print("Uyarı: Anonim modda ilk 100 aktif ürün alındı.")
-            break
-
-        if len(results) < limit:
+        if not access_token or len(results) < limit:
             break
         offset += limit
 
@@ -96,7 +93,7 @@ Description snippet: {description[:500]}
 Rules:
 1. Start with a catchy hook + relevant emoji on the first line.
 2. Highlight key benefits (Instant digital download, Easy to edit in Canva, Print at home or local print shop) using clean line breaks and emojis instead of bullet points.
-3. Include a clear Call-To-Action directing users to click the link in bio (HappyGiftStoreBS on Etsy) and save the post for party planning inspiration.
+3. Include a clear Call-To-Action telling users: Comment LINK below and I'll send the direct Etsy link straight to your DMs (or check the link in bio @HappyGiftStoreBS).
 4. Do NOT put raw URLs in the caption (links aren't clickable on Instagram).
 5. End with a blank line followed by 15-20 relevant, high-reach + niche Instagram hashtags.
 6. Keep total length under 1,800 characters. Output ONLY the caption text.
@@ -110,30 +107,26 @@ Rules:
 
 def publish_to_instagram(image_url, caption):
     create_url = f"https://graph.facebook.com/{GRAPH_API_VERSION}/{IG_ACCOUNT_ID}/media"
-    create_payload = {
-        "image_url": image_url,
-        "caption": caption,
-        "access_token": IG_ACCESS_TOKEN,
-    }
-    create_resp = requests.post(create_url, data=create_payload, timeout=30)
+    create_resp = requests.post(
+        create_url,
+        data={"image_url": image_url, "caption": caption, "access_token": IG_ACCESS_TOKEN},
+        timeout=30,
+    )
     create_data = create_resp.json()
-
     if "id" not in create_data:
         raise RuntimeError(f"Instagram Medya Konteyneri Hatası: {create_data}")
 
     creation_id = create_data["id"]
     print(f"Medya konteyneri oluşturuldu: {creation_id}")
-
     time.sleep(8)
 
     publish_url = f"https://graph.facebook.com/{GRAPH_API_VERSION}/{IG_ACCOUNT_ID}/media_publish"
-    publish_payload = {
-        "creation_id": creation_id,
-        "access_token": IG_ACCESS_TOKEN,
-    }
-    publish_resp = requests.post(publish_url, data=publish_payload, timeout=30)
+    publish_resp = requests.post(
+        publish_url,
+        data={"creation_id": creation_id, "access_token": IG_ACCESS_TOKEN},
+        timeout=30,
+    )
     publish_data = publish_resp.json()
-
     if "id" not in publish_data:
         raise RuntimeError(f"Instagram Yayınlama Hatası: {publish_data}")
 
@@ -142,7 +135,7 @@ def publish_to_instagram(image_url, caption):
 
 def main():
     history = load_history()
-    posted_ids = set(history.get("posted_listing_ids", []))
+    posted_ids = set(history["posted_listing_ids"])
 
     access_token = refresh_etsy_token()
     listings = get_active_listings(access_token)
@@ -159,6 +152,7 @@ def main():
     title = chosen.get("title", "")
     description = chosen.get("description", "")
     tags = chosen.get("tags", [])
+    etsy_url = f"https://www.etsy.com/listing/{listing_id}"
 
     images = chosen.get("images", [])
     if not images:
@@ -175,6 +169,11 @@ def main():
 
     posted_ids.add(listing_id)
     history["posted_listing_ids"] = list(posted_ids)
+    history["media_map"][str(media_id)] = {
+        "listing_id": listing_id,
+        "title": title,
+        "url": etsy_url,
+    }
     save_history(history)
 
 
