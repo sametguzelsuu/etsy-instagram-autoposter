@@ -51,14 +51,19 @@ def get_active_listings(access_token=None):
     headers = {"x-api-key": ETSY_API_KEY}
     if access_token:
         headers["Authorization"] = f"Bearer {access_token}"
+        url = f"https://openapi.etsy.com/v3/application/shops/{ETSY_SHOP_ID}/listings"
+    else:
+        url = f"https://openapi.etsy.com/v3/application/shops/{ETSY_SHOP_ID}/listings/active"
 
     listings = []
     offset = 0
     limit = 100
 
     while True:
-        url = f"https://openapi.etsy.com/v3/application/shops/{ETSY_SHOP_ID}/listings/active"
         params = {"limit": limit, "offset": offset, "includes": "Images"}
+        if access_token:
+            params["state"] = "active"
+
         resp = requests.get(url, headers=headers, params=params, timeout=30)
         if resp.status_code != 200:
             raise RuntimeError(f"Etsy API Hatası: {resp.status_code} - {resp.text}")
