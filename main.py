@@ -102,7 +102,7 @@ Rules:
 6. Keep total length under 1,800 characters. Output ONLY the caption text.
 """
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
     )
     return response.text.strip()
