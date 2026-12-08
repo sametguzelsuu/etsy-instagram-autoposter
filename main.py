@@ -41,6 +41,7 @@ def refresh_etsy_token():
     resp = requests.post(url, data=payload, timeout=30)
     if resp.status_code == 200:
         data = resp.json()
+        print("Etsy access token başarıyla yenilendi.")
         return data.get("access_token")
     print(f"Etsy token yenileme uyarısı: {resp.status_code} - {resp.text}")
     return None
@@ -65,6 +66,10 @@ def get_active_listings(access_token=None):
         data = resp.json()
         results = data.get("results", [])
         listings.extend(results)
+
+        if not access_token:
+            print("Uyarı: Anonim modda ilk 100 aktif ürün alındı.")
+            break
 
         if len(results) < limit:
             break
@@ -99,7 +104,6 @@ Rules:
 
 
 def publish_to_instagram(image_url, caption):
-    # 1. Adım: Medya Konteyneri Oluştur
     create_url = f"https://graph.facebook.com/{GRAPH_API_VERSION}/{IG_ACCOUNT_ID}/media"
     create_payload = {
         "image_url": image_url,
@@ -115,10 +119,8 @@ def publish_to_instagram(image_url, caption):
     creation_id = create_data["id"]
     print(f"Medya konteyneri oluşturuldu: {creation_id}")
 
-    # Görselin Meta sunucularında işlenmesi için kısa bekleme
     time.sleep(8)
 
-    # 2. Adım: Konteyneri Yayınla
     publish_url = f"https://graph.facebook.com/{GRAPH_API_VERSION}/{IG_ACCOUNT_ID}/media_publish"
     publish_payload = {
         "creation_id": creation_id,
@@ -157,7 +159,6 @@ def main():
     if not images:
         raise RuntimeError(f"Ürün görseli bulunamadı: {listing_id}")
 
-    # En yüksek çözünürlüklü ilk görseli (2000x2000 mockup) al
     image_url = images[0].get("url_fullxfull") or images[0].get("url_570xN")
     print(f"Seçilen ürün [{listing_id}]: {title}")
 
