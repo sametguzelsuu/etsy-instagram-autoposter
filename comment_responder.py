@@ -83,7 +83,7 @@ def main():
         print("Henüz eşleştirilmiş gönderi bulunmuyor.")
         return
 
-    recent_media_ids = list(media_map.keys())[-50:]
+    recent_media_ids = list(media_map.keys())[-15:]
     new_replies = 0
 
     for media_id in recent_media_ids:
