@@ -3,6 +3,10 @@ name: Instagram Comment to DM Responder
 on:
   workflow_dispatch:
 
+concurrency:
+  group: instagram-comment-responder
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
